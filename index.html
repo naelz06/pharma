@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VocabMaster — Entraînement Anglais ↔ Français</title>
+    <!-- Chargement de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chargement de la police Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    animation: {
+                        'bounce-short': 'bounceShort 0.4s ease-in-out',
+                        'shake': 'shake 0.4s ease-in-out',
+                        'fade-in': 'fadeIn 0.25s ease-out',
+                    },
+                    keyframes: {
+                        bounceShort: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-6px)' },
+                        },
+                        shake: {
+                            '0%, 100%': { transform: 'translateX(0)' },
+                            '25%': { transform: 'translateX(-6px)' },
+                            '75%': { transform: 'translateX(6px)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(6px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Personnalisation fine de la barre de défilement */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-800">
+
+    <!-- En-tête (Header) -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo et Titre -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-extrabold text-lg shadow-md shadow-indigo-200">
+                    EN
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-900 text-lg leading-tight">VocabMaster</h1>
+                    <p class="text-xs text-slate-500 font-medium">Révision Médicale Anglais ↔ Français</p>
+                </div>
+            </div>
+
+            <!-- Compteurs de performance en temps réel -->
+            <div class="flex items-center gap-2 sm:gap-4">
+                <!-- Score -->
+                <div class="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold" title="Bonnes réponses sur cette session">
+                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                    <span id="stat-correct">0</span>
+                    <span class="text-emerald-400">/</span>
+                    <span id="stat-total">0</span>
+                </div>
+
+                <!-- Série (Streak) -->
+                <div class="flex items-center gap-1.5 bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold" title="Série de bonnes réponses consécutives">
+                    <span>🔥</span>
+                    <span id="stat-streak">0</span>
+                </div>
+
+                <!-- Bouton Liste Complète -->
+                <button id="btn-open-list" class="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+                    <span class="hidden sm:inline">Liste</span>
+                    <span id="badge-total-words" class="bg-white text-slate-600 px-1.5 py-0.5 rounded-md text-xs shadow-xs">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Barre de contrôle (Filtres & Direction) -->
+    <section class="max-w-3xl w-full mx-auto px-4 sm:px-6 pt-5 pb-2">
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            
+            <!-- Sélecteur de catégorie -->
+            <div class="flex-1">
+                <label for="select-category" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Catégorie de révision</label>
+                <select id="select-category" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm font-medium rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all cursor-pointer">
+                    <option value="ALL">📚 Tout le vocabulaire</option>
+                    <option value="Les mots du médicament">💊 Les mots du médicament</option>
+                    <option value="Abréviations latines">📜 Abréviations latines</option>
+                    <option value="Symptômes : SNC (CNS)">🧠 Symptômes : SNC (CNS)</option>
+                    <option value="Symptômes : Peau (The Skin)">🧴 Symptômes : Peau (The Skin)</option>
+                    <option value="Symptômes : Respiratoire (RS)">🫁 Symptômes : Respiratoire (RS)</option>
+                    <option value="Symptômes : Cardiaque (CVS)">❤️ Symptômes : Cardiaque (CVS)</option>
+                    <option value="Symptômes : Musculo-squelettique">🦴 Symptômes : Musculo-squelettique</option>
+                    <option value="Symptômes : Yeux (Eyes)">👁️ Symptômes : Yeux (Eyes)</option>
+                    <option value="Symptômes : Psychiatrie">🧩 Symptômes : Psychiatrie</option>
+                    <option value="Symptômes : Génito-urinaire (GUS)">🩺 Symptômes : Génito-urinaire (GUS)</option>
+                    <option value="Symptômes : ORL (ENT)">👂 Symptômes : ORL (ENT)</option>
+                    <option value="Symptômes : Digestif (GIS)">🫃 Symptômes : Digestif (GIS)</option>
+                    <option value="Symptômes : Général (Constitutional)">🌡️ Symptômes : Général (Constitutional)</option>
+                    <option value="ERRORS" id="option-errors" disabled>❌ Réviser mes erreurs (0)</option>
+                </select>
+            </div>
+
+            <!-- Sélecteur de direction -->
+            <div class="sm:w-64">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Sens de traduction</label>
+                <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl border border-slate-200/80" role="group">
+                    <button type="button" data-dir="RANDOM" class="dir-btn active bg-white text-indigo-600 shadow-xs py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer">
+                        🔀 Aléatoire
+                    </button>
+                    <button type="button" data-dir="EN_FR" class="dir-btn text-slate-600 hover:text-slate-900 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all cursor-pointer">
+                        EN → FR
+                    </button>
+                    <button type="button" data-dir="FR_EN" class="dir-btn text-slate-600 hover:text-slate-900 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all cursor-pointer">
+                        FR → EN
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bannière d'alerte si mode erreurs actif -->
+        <div id="banner-errors-mode" class="hidden mt-3 bg-rose-50 border border-rose-200 text-rose-800 px-4 py-2.5 rounded-xl text-xs sm:text-sm flex items-center justify-between gap-2 animate-fade-in">
+            <div class="flex items-center gap-2 font-medium">
+                <span>🎯</span>
+                <span>Mode <strong>Révision des erreurs</strong> actif (<span id="banner-error-count">0</span> mot(s) à rattraper).</span>
+            </div>
+            <button id="btn-exit-errors" class="text-rose-700 hover:text-rose-900 underline font-semibold text-xs cursor-pointer">
+                Quitter ce mode
+            </button>
+        </div>
+    </section>
+
+    <!-- Zone principale de Quiz (Flashcard interactive) -->
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-4 flex flex-col justify-center">
+        
+        <div id="quiz-card" class="bg-white rounded-3xl border border-slate-200 shadow-lg shadow-slate-200/50 p-6 sm:p-10 transition-all relative overflow-hidden">
+            
+            <!-- Barre de progression discrète en haut de carte (deck sans remise) -->
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-slate-100">
+                <div id="deck-progress-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <!-- Métadonnées du mot courant -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+                <span id="badge-direction" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase bg-indigo-50 text-indigo-700 border border-indigo-100">
+                    🇬🇧 Anglais → 🇫🇷 Français
+                </span>
+                <span id="badge-category" class="text-xs font-medium text-slate-400 bg-slate-100 px-2.5 py-1 rounded-lg">
+                    Catégorie
+                </span>
+            </div>
+
+            <!-- Mot ou expression à traduire -->
+            <div class="text-center my-6 sm:my-8">
+                <p class="text-xs uppercase tracking-widest text-slate-400 font-semibold mb-2">Traduisez :</p>
+                <h2 id="prompt-word" class="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight break-words leading-snug">
+                    Chargement...
+                </h2>
+                <p id="prompt-hint" class="text-xs text-slate-400 mt-2 hidden"></p>
+            </div>
+
+            <!-- Formulaire de saisie -->
+            <form id="answer-form" class="mt-6 space-y-4" autocomplete="off">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="answer-input" 
+                        placeholder="Tapez votre traduction ici..." 
+                        class="w-full text-center text-lg sm:text-xl font-semibold bg-slate-50 border-2 border-slate-200 text-slate-900 placeholder-slate-400 rounded-2xl px-4 py-4 focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all"
+                        spellcheck="false"
+                        autocapitalize="none"
+                    >
+                </div>
+
+                <!-- Zone de feedback (Masquée avant validation) -->
+                <div id="feedback-box" class="hidden rounded-2xl p-4 sm:p-5 border text-left animate-fade-in">
+                    <div class="flex items-start gap-3">
+                        <div id="feedback-icon" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-base mt-0.5">
+                            ✓
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h3 id="feedback-title" class="font-bold text-base">Bonne réponse !</h3>
+                            <div id="feedback-details" class="text-sm mt-1 space-y-1">
+                                <!-- Détails injectés en JS -->
+                            </div>
+                            <!-- Bouton "Compter comme juste" en cas d'erreur -->
+                            <div id="override-container" class="hidden mt-3 pt-2.5 border-t border-rose-200/60 flex items-center justify-between flex-wrap gap-2">
+                                <span class="text-xs text-rose-700">Petite faute de frappe ?</span>
+                                <button type="button" id="btn-override-correct" class="text-xs font-bold bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 px-3 py-1.5 rounded-lg transition-colors cursor-pointer">
+                                    ✓ Compter comme juste
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Boutons d'action -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+                    <button 
+                        type="button" 
+                        id="btn-skip" 
+                        class="sm:w-1/3 py-3.5 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-600 font-semibold text-sm transition-all cursor-pointer"
+                    >
+                        Je ne sais pas / Passer
+                    </button>
+                    <button 
+                        type="submit" 
+                        id="btn-submit" 
+                        class="flex-1 py-3.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-base shadow-md shadow-indigo-200 transition-all cursor-pointer flex items-center justify-center gap-2"
+                    >
+                        <span id="btn-submit-text">Valider</span>
+                        <kbd class="hidden sm:inline-block text-[11px] font-sans font-semibold bg-indigo-500/50 text-indigo-100 px-2 py-0.5 rounded-md border border-indigo-400/30">Entrée ↵</kbd>
+                    </button>
+                </div>
+            </form>
+
+        </div>
+
+        <!-- Écran de résultat / Bilan de fin de série (masqué par défaut) -->
+        <div id="results-card" class="hidden bg-white rounded-3xl border border-slate-200 shadow-lg shadow-slate-200/50 p-6 sm:p-10 animate-fade-in">
+            
+            <!-- En-tête du bilan -->
+            <div class="text-center mb-6">
+                <div id="results-emoji" class="text-5xl mb-3">🎉</div>
+                <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-100 mb-2">
+                    Série terminée
+                </span>
+                <h2 id="results-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                    Bilan de votre session
+                </h2>
+                <p id="results-message" class="text-sm sm:text-base text-slate-600 mt-1.5 font-medium">
+                    Bravo pour votre travail !
+                </p>
+            </div>
+
+            <!-- Score final & Pourcentage avec barre de progression -->
+            <div class="bg-slate-50 rounded-2xl border border-slate-200/80 p-5 sm:p-6 mb-6">
+                <div class="flex flex-wrap items-end justify-between gap-4 mb-3">
+                    <div>
+                        <p class="text-xs uppercase font-bold tracking-wider text-slate-400 mb-0.5">Score final</p>
+                        <p class="text-3xl sm:text-4xl font-extrabold text-slate-900">
+                            <span id="results-score-correct">0</span>
+                            <span class="text-slate-300 font-bold">/</span>
+                            <span id="results-score-total" class="text-slate-500">0</span>
+                            <span class="text-sm font-semibold text-slate-500 ml-1">bonnes réponses</span>
+                        </p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs uppercase font-bold tracking-wider text-slate-400 mb-0.5">Réussite</p>
+                        <p id="results-percentage" class="text-3xl sm:text-4xl font-extrabold text-indigo-600">0%</p>
+                    </div>
+                </div>
+
+                <!-- Barre de progression visuelle -->
+                <div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div id="results-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-700 ease-out" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Récapitulatif des erreurs -->
+            <div id="results-errors-section" class="hidden mb-7">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <span>❌</span>
+                        <span>Récapitulatif des erreurs (<span id="results-errors-count">0</span>)</span>
+                    </h3>
+                </div>
+                <div class="border border-rose-200 bg-rose-50/30 rounded-2xl overflow-hidden max-h-64 overflow-y-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-rose-50 border-b border-rose-200 text-[11px] font-bold uppercase tracking-wider text-rose-700 sticky top-0">
+                            <tr>
+                                <th class="py-2.5 px-3 sm:px-4">Mot posé</th>
+                                <th class="py-2.5 px-3 sm:px-4">Votre réponse</th>
+                                <th class="py-2.5 px-3 sm:px-4">Bonne réponse</th>
+                            </tr>
+                        </thead>
+                        <tbody id="results-errors-body" class="divide-y divide-rose-100 bg-white">
+                            <!-- Lignes d'erreurs injectées dynamiquement -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Message parfait si 0 erreur -->
+            <div id="results-perfect-banner" class="hidden mb-7 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl p-4 text-center text-sm font-semibold">
+                ✨ Sans faute ! Vous maîtrisez l'intégralité des mots de cette série.
+            </div>
+
+            <!-- Boutons d'action de fin de série -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <button type="button" id="btn-results-restart" class="flex-1 py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md shadow-indigo-200 transition-all cursor-pointer flex items-center justify-center gap-2">
+                    <span>🔄 Recommencer une série</span>
+                </button>
+                <button type="button" id="btn-results-review-errors" class="hidden flex-1 py-3.5 px-5 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md shadow-rose-200 transition-all cursor-pointer items-center justify-center gap-2">
+                    <span>🎯 Réviser mes erreurs</span>
+                </button>
+                <button type="button" id="btn-results-home" class="sm:w-auto py-3.5 px-5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-700 font-semibold text-sm transition-all cursor-pointer">
+                    Changer de catégorie
+                </button>
+            </div>
+        </div>
+
+        <!-- Raccourci rapide vers la révision des erreurs + Reset -->
+        <div id="quiz-footer-bar" class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+            <div>
+                <span id="deck-counter-text">Mot 1 sur 100</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <button id="btn-review-errors-quick" class="hidden text-rose-600 hover:text-rose-700 font-bold items-center gap-1 cursor-pointer">
+                    <span>🔁 Réviser mes erreurs (<span id="quick-error-count">0</span>)</span>
+                </button>
+                <button id="btn-reset-session" class="hover:text-slate-800 underline cursor-pointer">
+                    Réinitialiser le score
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modale : Liste complète & Ajout de mots -->
+    <div id="modal-list" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
+            
+            <!-- En-tête de la modale -->
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 bg-slate-50/70">
+                <div>
+                    <h2 class="text-lg font-extrabold text-slate-900">Liste complète du vocabulaire</h2>
+                    <p class="text-xs text-slate-500">Consultez, recherchez ou ajoutez vos propres mots à la session.</p>
+                </div>
+                <button id="btn-close-modal" class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 flex items-center justify-center font-bold transition-colors cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Formulaire d'ajout rapide d'un mot -->
+            <div class="p-4 sm:px-6 bg-indigo-50/60 border-b border-indigo-100">
+                <form id="add-word-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                    <div class="sm:col-span-4">
+                        <label class="block text-[11px] font-bold text-indigo-900 uppercase mb-1">Anglais</label>
+                        <input type="text" id="new-en" placeholder="ex: to achieve" required class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="sm:col-span-4">
+                        <label class="block text-[11px] font-bold text-indigo-900 uppercase mb-1">Français</label>
+                        <input type="text" id="new-fr" placeholder="ex: réaliser / accomplir" required class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-bold text-indigo-900 uppercase mb-1">Catégorie</label>
+                        <select id="new-cat" class="w-full bg-white border border-indigo-200 rounded-xl px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Les mots du médicament" selected>Les mots du médicament</option>
+                            <option value="Abréviations latines">Abréviations latines</option>
+                            <option value="Symptômes : SNC (CNS)">Symptômes : SNC (CNS)</option>
+                            <option value="Symptômes : Peau (The Skin)">Symptômes : Peau (The Skin)</option>
+                            <option value="Symptômes : Respiratoire (RS)">Symptômes : Respiratoire (RS)</option>
+                            <option value="Symptômes : Cardiaque (CVS)">Symptômes : Cardiaque (CVS)</option>
+                            <option value="Symptômes : Musculo-squelettique">Symptômes : Musculo-squelettique</option>
+                            <option value="Symptômes : Yeux (Eyes)">Symptômes : Yeux (Eyes)</option>
+                            <option value="Symptômes : Psychiatrie">Symptômes : Psychiatrie</option>
+                            <option value="Symptômes : Génito-urinaire (GUS)">Symptômes : Génito-urinaire (GUS)</option>
+                            <option value="Symptômes : ORL (ENT)">Symptômes : ORL (ENT)</option>
+                            <option value="Symptômes : Digestif (GIS)">Symptômes : Digestif (GIS)</option>
+                            <option value="Symptômes : Général (Constitutional)">Symptômes : Général (Constitutional)</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm py-2 px-3 rounded-xl shadow-xs transition-colors cursor-pointer">
+                            + Ajouter
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Barre de recherche dans la liste -->
+            <div class="px-6 py-3 border-b border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div class="relative flex-1">
+                    <input type="text" id="search-vocab" placeholder="Rechercher un mot en anglais ou français..." class="w-full bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-400 rounded-xl pl-9 pr-4 py-2 text-sm focus:outline-none transition-all">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+                <span id="modal-filter-count" class="text-xs font-semibold text-slate-500 whitespace-nowrap">0 entrées affichées</span>
+            </div>
+
+            <!-- Tableau scrollable -->
+            <div class="flex-1 overflow-y-auto px-6 py-2">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            <th class="py-2.5 pr-3">Anglais</th>
+                            <th class="py-2.5 px-3">Français</th>
+                            <th class="py-2.5 pl-3 text-right">Catégorie</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vocab-table-body" class="divide-y divide-slate-100 text-sm">
+                        <!-- Lignes injectées dynamiquement -->
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Toast de notification discret (remplace alert) -->
+    <div id="toast-notification" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg animate-fade-in">
+        Notification
+    </div>
+
+    <script>
+        /**
+         * BASE DE DONNÉES INTÉGRALE DU VOCABULAIRE MÉDICAL & PHARMACEUTIQUE
+         * Chaque entrée comporte : { id, en, fr, category }
+         */
+        const RAW_VOCABULARY = [
+            // --- 1. Les mots du médicament ---
+            { en: "a medicine / medication / drug", fr: "un médicament", category: "Les mots du médicament" },
+            { en: "a leaflet", fr: "une notice", category: "Les mots du médicament" },
+            { en: "an indication", fr: "une indication", category: "Les mots du médicament" },
+            { en: "a contraindication", fr: "une contre-indication", category: "Les mots du médicament" },
+            { en: "the dosage", fr: "le dosage / la posologie", category: "Les mots du médicament" },
+            { en: "a drug interaction", fr: "une interaction médicamenteuse", category: "Les mots du médicament" },
+            { en: "a side-effect", fr: "un effet secondaire", category: "Les mots du médicament" },
+            { en: "an adverse event", fr: "un effet indésirable", category: "Les mots du médicament" },
+            { en: "the shelf-life", fr: "la durée de conservation", category: "Les mots du médicament" },
+            { en: "the expiry date", fr: "la date d'expiration", category: "Les mots du médicament" },
+            { en: "the storage", fr: "la conservation", category: "Les mots du médicament" },
+            { en: "warnings", fr: "les mises en garde", category: "Les mots du médicament" },
+            { en: "pregnancy", fr: "la grossesse", category: "Les mots du médicament" },
+            { en: "breastfeeding", fr: "l'allaitement", category: "Les mots du médicament" },
+            { en: "driving", fr: "la conduite de véhicules", category: "Les mots du médicament" },
+            { en: "the half-life", fr: "la demi-vie", category: "Les mots du médicament" },
+            { en: "a prescription / a script", fr: "une ordonnance", category: "Les mots du médicament" },
+            { en: "a prescriber", fr: "un prescripteur", category: "Les mots du médicament" },
+            { en: "a user", fr: "un utilisateur", category: "Les mots du médicament" },
+            { en: "off-label use", fr: "utilisation hors AMM", category: "Les mots du médicament" },
+            { en: "a prescription-book", fr: "un ordonnancier", category: "Les mots du médicament" },
+            { en: "a refill", fr: "un renouvellement", category: "Les mots du médicament" },
+            { en: "a chemist's (GB) / a pharmacy (US)", fr: "une pharmacie", category: "Les mots du médicament" },
+            { en: "over-the-counter medications (OTC)", fr: "médicaments en vente libre", category: "Les mots du médicament" },
+            { en: "prescription-only medications (POM)", fr: "médicaments sur ordonnance", category: "Les mots du médicament" },
+            { en: "a branded drug", fr: "un princeps", category: "Les mots du médicament" },
+            { en: "a generic", fr: "un générique", category: "Les mots du médicament" },
+            { en: "a patent", fr: "un brevet", category: "Les mots du médicament" },
+            { en: "a fake drug / counterfeit drug", fr: "un médicament contrefait", category: "Les mots du médicament" },
+            { en: "FDA approval", fr: "l'AMM", category: "Les mots du médicament" },
+            { en: "drug registration", fr: "enregistrement des médicaments", category: "Les mots du médicament" },
+            { en: "forms", fr: "les formes / la galénique", category: "Les mots du médicament" },
+            { en: "syrup", fr: "du sirop", category: "Les mots du médicament" },
+            { en: "a spoonful", fr: "une cuillerée", category: "Les mots du médicament" },
+            { en: "a pill", fr: "une pilule", category: "Les mots du médicament" },
+            { en: "a capsule", fr: "une gélule", category: "Les mots du médicament" },
+            { en: "soft-gel", fr: "molle", category: "Les mots du médicament" },
+            { en: "a tablet", fr: "un comprimé", category: "Les mots du médicament" },
+            { en: "effervescent", fr: "effervescent", category: "Les mots du médicament" },
+            { en: "orally disintegrating tablet (ODT)", fr: "orodispersible", category: "Les mots du médicament" },
+            { en: "enteric-coated", fr: "gastro-résistant", category: "Les mots du médicament" },
+            { en: "pre-scored", fr: "sécable", category: "Les mots du médicament" },
+            { en: "coated", fr: "enrobé", category: "Les mots du médicament" },
+            { en: "extended-release (ER, XR) / sustained-release (SR)", fr: "à libération prolongée", category: "Les mots du médicament" },
+            { en: "a cream", fr: "une crème", category: "Les mots du médicament" },
+            { en: "an ointment", fr: "une pommade", category: "Les mots du médicament" },
+            { en: "powder", fr: "de la poudre / du talc", category: "Les mots du médicament" },
+            { en: "drops", fr: "des gouttes", category: "Les mots du médicament" },
+            { en: "eye drops", fr: "un collyre ophtalmique", category: "Les mots du médicament" },
+            { en: "ear drops", fr: "une solution auriculaire", category: "Les mots du médicament" },
+            { en: "a suppository", fr: "un suppositoire", category: "Les mots du médicament" },
+            { en: "a pessary", fr: "un ovule", category: "Les mots du médicament" },
+            { en: "a patch", fr: "un dispositif transdermique", category: "Les mots du médicament" },
+            { en: "a sachet", fr: "un sachet", category: "Les mots du médicament" },
+            { en: "an ampoule", fr: "une ampoule", category: "Les mots du médicament" },
+            { en: "a troche / lozenge / throat lozenge", fr: "une pastille", category: "Les mots du médicament" },
+            { en: "an inhaler", fr: "un inhalateur", category: "Les mots du médicament" },
+            { en: "a nebulizer", fr: "un nébuliseur", category: "Les mots du médicament" },
+            { en: "a treatment", fr: "un traitement", category: "Les mots du médicament" },
+            { en: "a protocol", fr: "un protocole", category: "Les mots du médicament" },
+            { en: "a course", fr: "un traitement", category: "Les mots du médicament" },
+            { en: "a regimen", fr: "un traitement", category: "Les mots du médicament" },
+            { en: "first-line", fr: "de première intention", category: "Les mots du médicament" },
+            { en: "a switch", fr: "un changement", category: "Les mots du médicament" },
+            { en: "compliance / adherence", fr: "l'observance", category: "Les mots du médicament" },
+
+            // --- 2. Abréviations latines ---
+            { en: "a.p. (ante prandium) / before meals", fr: "avant le repas", category: "Abréviations latines" },
+            { en: "b.d. (bis die) / twice a day", fr: "deux fois par jour", category: "Abréviations latines" },
+            { en: "c.c. (cum cibum) / with meals", fr: "pendant les repas", category: "Abréviations latines" },
+            { en: "cf. (conferre) / compare / see", fr: "se reporter", category: "Abréviations latines" },
+            { en: "e.g. (exempli gratia) / for example", fr: "par exemple", category: "Abréviations latines" },
+            { en: "et al. (et alii) / and others", fr: "et d'autres", category: "Abréviations latines" },
+            { en: "h.d. (hora decubitus) / at bedtime", fr: "au coucher", category: "Abréviations latines" },
+            { en: "ibid. (ibidem) / in the same place", fr: "même endroit", category: "Abréviations latines" },
+            { en: "i.e. (id est) / that is to say", fr: "c'est-à-dire", category: "Abréviations latines" },
+            { en: "mane / in the morning", fr: "le matin", category: "Abréviations latines" },
+            { en: "nocte / at night", fr: "la nuit", category: "Abréviations latines" },
+            { en: "p.c. (post cibum) / after meals", fr: "après les repas", category: "Abréviations latines" },
+            { en: "p.o. (per os) / by mouth", fr: "par voie orale", category: "Abréviations latines" },
+            { en: "p.r. (per rectum) / by rectum", fr: "par voie rectale", category: "Abréviations latines" },
+            { en: "p.r.n. (pro re nata) / as needed", fr: "à la demande", category: "Abréviations latines" },
+            { en: "sig. (signa) / indication", fr: "instructions", category: "Abréviations latines" },
+            { en: "p.v. (per vaginam) / by vagina", fr: "par voie vaginale", category: "Abréviations latines" },
+            { en: "q.d. (quaque die) / every day", fr: "tous les jours", category: "Abréviations latines" },
+            { en: "q.d.s. (quater die sumendus) / four times a day", fr: "quatre fois par jour", category: "Abréviations latines" },
+            { en: "t.d.s. (ter die sumendus) / three times a day", fr: "trois fois par jour", category: "Abréviations latines" },
+            { en: "vs. (versus) / against", fr: "contre", category: "Abréviations latines" },
+
+            // --- 3. Symptômes : SNC (CNS) ---
+            { en: "the CNS", fr: "le SNC", category: "Symptômes : SNC (CNS)" },
+            { en: "migraine", fr: "la migraine", category: "Symptômes : SNC (CNS)" },
+            { en: "headache / cephalalgia", fr: "un mal de tête / des céphalées", category: "Symptômes : SNC (CNS)" },
+            { en: "speech impairment", fr: "des troubles de la parole", category: "Symptômes : SNC (CNS)" },
+            { en: "slurred speech", fr: "des troubles de l'élocution", category: "Symptômes : SNC (CNS)" },
+            { en: "photophobia", fr: "la photophobie", category: "Symptômes : SNC (CNS)" },
+            { en: "tingling", fr: "des fourmillements", category: "Symptômes : SNC (CNS)" },
+            { en: "numbness", fr: "des engourdissements", category: "Symptômes : SNC (CNS)" },
+            { en: "prickling", fr: "des picotements", category: "Symptômes : SNC (CNS)" },
+            { en: "memory impairment", fr: "des troubles de la mémoire", category: "Symptômes : SNC (CNS)" },
+            { en: "weakness", fr: "une faiblesse", category: "Symptômes : SNC (CNS)" },
+            { en: "shaking", fr: "des tremblements", category: "Symptômes : SNC (CNS)" },
+            { en: "intracranial hypertension", fr: "l'hypertension intracrânienne", category: "Symptômes : SNC (CNS)" },
+            { en: "drowsiness", fr: "la somnolence", category: "Symptômes : SNC (CNS)" },
+            { en: "dizziness / vertigo", fr: "des vertiges", category: "Symptômes : SNC (CNS)" },
+            { en: "convulsions", fr: "des convulsions", category: "Symptômes : SNC (CNS)" },
+            { en: "unsteady gait", fr: "une démarche mal assurée", category: "Symptômes : SNC (CNS)" },
+            { en: "clumsiness", fr: "la maladresse", category: "Symptômes : SNC (CNS)" },
+
+            // --- 4. Symptômes : Peau (The Skin) ---
+            { en: "a rash", fr: "une éruption", category: "Symptômes : Peau (The Skin)" },
+            { en: "spots", fr: "des boutons", category: "Symptômes : Peau (The Skin)" },
+            { en: "a bruise / ecchymosis", fr: "un bleu / une ecchymose", category: "Symptômes : Peau (The Skin)" },
+            { en: "acne", fr: "l'acné", category: "Symptômes : Peau (The Skin)" },
+            { en: "a lump / mass / growth", fr: "une masse / grosseur", category: "Symptômes : Peau (The Skin)" },
+            { en: "erythema", fr: "l'érythème", category: "Symptômes : Peau (The Skin)" },
+            { en: "epidermal necrolysis", fr: "la nécrolyse de l'épiderme", category: "Symptômes : Peau (The Skin)" },
+            { en: "jaundice / icterus", fr: "un ictère / une jaunisse", category: "Symptômes : Peau (The Skin)" },
+            { en: "hair loss / alopecia", fr: "la perte des cheveux / l'alopécie", category: "Symptômes : Peau (The Skin)" },
+            { en: "redness", fr: "des rougeurs", category: "Symptômes : Peau (The Skin)" },
+            { en: "swelling", fr: "un œdème", category: "Symptômes : Peau (The Skin)" },
+
+            // --- 5. Symptômes : Respiratoire (RS) ---
+            { en: "asthma", fr: "l'asthme", category: "Symptômes : Respiratoire (RS)" },
+            { en: "wheezing", fr: "une respiration sifflante", category: "Symptômes : Respiratoire (RS)" },
+            { en: "cough", fr: "la toux", category: "Symptômes : Respiratoire (RS)" },
+            { en: "dry", fr: "sèche", category: "Symptômes : Respiratoire (RS)" },
+            { en: "wet", fr: "grasse", category: "Symptômes : Respiratoire (RS)" },
+            { en: "phlegm / sputum", fr: "des expectorations", category: "Symptômes : Respiratoire (RS)" },
+            { en: "coughing up blood / haemoptysis / hemoptysis", fr: "l'hémoptysie", category: "Symptômes : Respiratoire (RS)" },
+            { en: "shortness of breath", fr: "des essoufflements", category: "Symptômes : Respiratoire (RS)" },
+            { en: "finger clubbing / Hippocratic fingers", fr: "l'hippocratisme digital", category: "Symptômes : Respiratoire (RS)" },
+            { en: "rhonchus / rhonchi", fr: "un ronchus", category: "Symptômes : Respiratoire (RS)" },
+
+            // --- 6. Symptômes : Cardiaque (CVS) ---
+            { en: "palpitations", fr: "des palpitations", category: "Symptômes : Cardiaque (CVS)" },
+            { en: "chest pain / thoracic pain", fr: "une douleur thoracique", category: "Symptômes : Cardiaque (CVS)" },
+            { en: "shortness of breath", fr: "des essoufflements", category: "Symptômes : Cardiaque (CVS)" },
+            { en: "swelling / edema / oedema", fr: "un gonflement / œdème", category: "Symptômes : Cardiaque (CVS)" },
+
+            // --- 7. Symptômes : Musculo-squelettique ---
+            { en: "muscle pain / myalgia", fr: "des douleurs musculaires", category: "Symptômes : Musculo-squelettique" },
+            { en: "stiffness / rigidity", fr: "une raideur", category: "Symptômes : Musculo-squelettique" },
+            { en: "joint pain / arthralgia", fr: "des douleurs articulaires / une arthralgie", category: "Symptômes : Musculo-squelettique" },
+            { en: "calcification", fr: "la calcification", category: "Symptômes : Musculo-squelettique" },
+            { en: "osteoporosis", fr: "l'ostéoporose", category: "Symptômes : Musculo-squelettique" },
+            { en: "bone fractures", fr: "des fractures osseuses", category: "Symptômes : Musculo-squelettique" },
+            { en: "bone loss", fr: "la perte osseuse", category: "Symptômes : Musculo-squelettique" },
+
+            // --- 8. Symptômes : Yeux (Eyes) ---
+            { en: "a blurred vision", fr: "une vision trouble", category: "Symptômes : Yeux (Eyes)" },
+            { en: "a double vision / diplopia", fr: "la diplopie", category: "Symptômes : Yeux (Eyes)" },
+            { en: "floaters", fr: "des corps flottants", category: "Symptômes : Yeux (Eyes)" },
+            { en: "blind spots", fr: "des taches aveugles", category: "Symptômes : Yeux (Eyes)" },
+            { en: "eye pain", fr: "une douleur oculaire", category: "Symptômes : Yeux (Eyes)" },
+            { en: "corneal opacity", fr: "une opacité cornéenne", category: "Symptômes : Yeux (Eyes)" },
+            { en: "keratitis", fr: "la kératite", category: "Symptômes : Yeux (Eyes)" },
+            { en: "sensitivity to light / photophobia", fr: "la photophobie", category: "Symptômes : Yeux (Eyes)" },
+
+            // --- 9. Symptômes : Psychiatrie ---
+            { en: "appetite loss", fr: "la perte d'appétit", category: "Symptômes : Psychiatrie" },
+            { en: "sleeplessness / insomnia", fr: "l'insomnie", category: "Symptômes : Psychiatrie" },
+            { en: "oversleep / hypersomnia", fr: "l'hypersomnie", category: "Symptômes : Psychiatrie" },
+            { en: "mood swings / mood changes", fr: "des changements d'humeur", category: "Symptômes : Psychiatrie" },
+            { en: "sadness", fr: "la tristesse", category: "Symptômes : Psychiatrie" },
+            { en: "anxiety", fr: "l'anxiété", category: "Symptômes : Psychiatrie" },
+            { en: "depression", fr: "la dépression", category: "Symptômes : Psychiatrie" },
+            { en: "suicidal thoughts", fr: "des pensées suicidaires", category: "Symptômes : Psychiatrie" },
+            { en: "psychosis", fr: "la psychose", category: "Symptômes : Psychiatrie" },
+
+            // --- 10. Symptômes : Génito-urinaire (GUS) ---
+            { en: "vaginal discharge", fr: "des pertes vaginales", category: "Symptômes : Génito-urinaire (GUS)" },
+            { en: "dryness", fr: "la sécheresse", category: "Symptômes : Génito-urinaire (GUS)" },
+            { en: "itching", fr: "des démangeaisons", category: "Symptômes : Génito-urinaire (GUS)" },
+            { en: "painful period / dysmenorrhea / dysmenorrhoea", fr: "des règles douloureuses / la dysménorrhée", category: "Symptômes : Génito-urinaire (GUS)" },
+            { en: "flooding / menorrhagia", fr: "des règles abondantes / la ménorragie", category: "Symptômes : Génito-urinaire (GUS)" },
+            { en: "miscarriage", fr: "une fausse-couche", category: "Symptômes : Génito-urinaire (GUS)" },
+            { en: "incontinence", fr: "l'incontinence", category: "Symptômes : Génito-urinaire (GUS)" },
+            { en: "frequency", fr: "la pollakiurie", category: "Symptômes : Génito-urinaire (GUS)" },
+            { en: "urgency", fr: "l'impériosité", category: "Symptômes : Génito-urinaire (GUS)" },
+            { en: "strangury", fr: "la strangurie", category: "Symptômes : Génito-urinaire (GUS)" },
+            { en: "polyuria", fr: "la polyurie", category: "Symptômes : Génito-urinaire (GUS)" },
+            { en: "thirst", fr: "la soif", category: "Symptômes : Génito-urinaire (GUS)" },
+            { en: "retention", fr: "la rétention", category: "Symptômes : Génito-urinaire (GUS)" },
+            { en: "renal insufficiency", fr: "l'insuffisance rénale", category: "Symptômes : Génito-urinaire (GUS)" },
+
+            // --- 11. Symptômes : ORL (ENT) ---
+            { en: "a runny nose", fr: "le nez qui coule", category: "Symptômes : ORL (ENT)" },
+            { en: "a nosebleed / epistaxis", fr: "des saignements de nez / l'épistaxis", category: "Symptômes : ORL (ENT)" },
+            { en: "a sore throat", fr: "un mal de gorge", category: "Symptômes : ORL (ENT)" },
+            { en: "hoarseness", fr: "l'enrouement", category: "Symptômes : ORL (ENT)" },
+            { en: "ear-ache", fr: "une douleur auriculaire", category: "Symptômes : ORL (ENT)" },
+            { en: "a hearing impairment", fr: "des troubles de l'audition", category: "Symptômes : ORL (ENT)" },
+            { en: "a tinnitus", fr: "un acouphène", category: "Symptômes : ORL (ENT)" },
+            { en: "ringing", fr: "des tintements", category: "Symptômes : ORL (ENT)" },
+            { en: "buzzing", fr: "des bourdonnements", category: "Symptômes : ORL (ENT)" },
+
+            // --- 12. Symptômes : Digestif (GIS) ---
+            { en: "diarrhea / diarrhoea", fr: "la diarrhée", category: "Symptômes : Digestif (GIS)" },
+            { en: "constipation", fr: "la constipation", category: "Symptômes : Digestif (GIS)" },
+            { en: "nausea", fr: "des nausées", category: "Symptômes : Digestif (GIS)" },
+            { en: "vomiting", fr: "des vomissements", category: "Symptômes : Digestif (GIS)" },
+            { en: "heartburn", fr: "des brûlures d'estomac", category: "Symptômes : Digestif (GIS)" },
+            { en: "acid reflux", fr: "des remontées acides", category: "Symptômes : Digestif (GIS)" },
+            { en: "abdominal pain", fr: "une douleur abdominale", category: "Symptômes : Digestif (GIS)" },
+            { en: "difficulty swallowing", fr: "des difficultés à avaler", category: "Symptômes : Digestif (GIS)" },
+            { en: "belching / eructation", fr: "des éructations", category: "Symptômes : Digestif (GIS)" },
+            { en: "breaking winds / passing gases / flatulence", fr: "des flatulences", category: "Symptômes : Digestif (GIS)" },
+
+            // --- 13. Symptômes : Général (Constitutional) ---
+            { en: "a weight loss", fr: "une perte de poids", category: "Symptômes : Général (Constitutional)" },
+            { en: "a weight gain", fr: "une prise de poids", category: "Symptômes : Général (Constitutional)" },
+            { en: "night sweats", fr: "des sueurs nocturnes", category: "Symptômes : Général (Constitutional)" },
+            { en: "fatigue", fr: "la fatigue", category: "Symptômes : Général (Constitutional)" },
+            { en: "fever", fr: "la fièvre", category: "Symptômes : Général (Constitutional)" },
+            { en: "chills", fr: "des frissons", category: "Symptômes : Général (Constitutional)" },
+            { en: "malaise", fr: "un malaise", category: "Symptômes : Général (Constitutional)" },
+            { en: "birth defects", fr: "des anomalies congénitales", category: "Symptômes : Général (Constitutional)" },
+            { en: "hunger", fr: "la faim", category: "Symptômes : Général (Constitutional)" }
+        ];
+
+        // Attribution d'un identifiant unique à chaque entrée
+        let vocabulary = RAW_VOCABULARY.map((item, index) => ({
+            id: index + 1,
+            ...item
+        }));
+
+        /**
+         * ÉTAT DE L'APPLICATION
+         */
+        const state = {
+            selectedCategory: 'ALL',
+            directionMode: 'RANDOM', // 'RANDOM' | 'EN_FR' | 'FR_EN'
+            currentItem: null,
+            currentDirection: 'EN_FR', // 'EN_FR' (affiche EN, demande FR) | 'FR_EN' (affiche FR, demande EN)
+            isAnswered: false,
+            lastAnswerCorrect: false,
+            deck: [], // File d'attente mélangée pour éviter les répétitions immédiates
+            deckTotalSize: 0,
+            stats: {
+                correct: 0,
+                total: 0,
+                streak: 0
+            },
+            // Suivi spécifique à la série en cours pour l'écran de bilan
+            seriesStats: {
+                correct: 0,
+                total: 0,
+                errors: [] // [{ itemId, prompt, userAnswer, expectedAnswer, direction }]
+            },
+            missedItems: new Map() // Map<id, item> des mots ratés durant la session
+        };
+
+        /**
+         * RÉFÉRENCES DOM
+         */
+        const dom = {
+            statCorrect: document.getElementById('stat-correct'),
+            statTotal: document.getElementById('stat-total'),
+            statStreak: document.getElementById('stat-streak'),
+            badgeTotalWords: document.getElementById('badge-total-words'),
+            selectCategory: document.getElementById('select-category'),
+            optionErrors: document.getElementById('option-errors'),
+            dirButtons: document.querySelectorAll('.dir-btn'),
+            bannerErrorsMode: document.getElementById('banner-errors-mode'),
+            bannerErrorCount: document.getElementById('banner-error-count'),
+            btnExitErrors: document.getElementById('btn-exit-errors'),
+            quizCard: document.getElementById('quiz-card'),
+            deckProgressBar: document.getElementById('deck-progress-bar'),
+            badgeDirection: document.getElementById('badge-direction'),
+            badgeCategory: document.getElementById('badge-category'),
+            promptWord: document.getElementById('prompt-word'),
+            promptHint: document.getElementById('prompt-hint'),
+            answerForm: document.getElementById('answer-form'),
+            answerInput: document.getElementById('answer-input'),
+            feedbackBox: document.getElementById('feedback-box'),
+            feedbackIcon: document.getElementById('feedback-icon'),
+            feedbackTitle: document.getElementById('feedback-title'),
+            feedbackDetails: document.getElementById('feedback-details'),
+            overrideContainer: document.getElementById('override-container'),
+            btnOverrideCorrect: document.getElementById('btn-override-correct'),
+            btnSkip: document.getElementById('btn-skip'),
+            btnSubmit: document.getElementById('btn-submit'),
+            btnSubmitText: document.getElementById('btn-submit-text'),
+            deckCounterText: document.getElementById('deck-counter-text'),
+            btnReviewErrorsQuick: document.getElementById('btn-review-errors-quick'),
+            quickErrorCount: document.getElementById('quick-error-count'),
+            btnResetSession: document.getElementById('btn-reset-session'),
+            // Écran de fin de série (Bilan)
+            resultsCard: document.getElementById('results-card'),
+            quizFooterBar: document.getElementById('quiz-footer-bar'),
+            resultsEmoji: document.getElementById('results-emoji'),
+            resultsTitle: document.getElementById('results-title'),
+            resultsMessage: document.getElementById('results-message'),
+            resultsScoreCorrect: document.getElementById('results-score-correct'),
+            resultsScoreTotal: document.getElementById('results-score-total'),
+            resultsPercentage: document.getElementById('results-percentage'),
+            resultsProgressBar: document.getElementById('results-progress-bar'),
+            resultsErrorsSection: document.getElementById('results-errors-section'),
+            resultsErrorsCount: document.getElementById('results-errors-count'),
+            resultsErrorsBody: document.getElementById('results-errors-body'),
+            resultsPerfectBanner: document.getElementById('results-perfect-banner'),
+            btnResultsRestart: document.getElementById('btn-results-restart'),
+            btnResultsReviewErrors: document.getElementById('btn-results-review-errors'),
+            btnResultsHome: document.getElementById('btn-results-home'),
+            // Modale
+            modalList: document.getElementById('modal-list'),
+            btnOpenList: document.getElementById('btn-open-list'),
+            btnCloseModal: document.getElementById('btn-close-modal'),
+            addWordForm: document.getElementById('add-word-form'),
+            newEn: document.getElementById('new-en'),
+            newFr: document.getElementById('new-fr'),
+            newCat: document.getElementById('new-cat'),
+            searchVocab: document.getElementById('search-vocab'),
+            modalFilterCount: document.getElementById('modal-filter-count'),
+            vocabTableBody: document.getElementById('vocab-table-body'),
+            toast: document.getElementById('toast-notification')
+        };
+
+        /**
+         * UTILITAIRES DE NORMALISATION ET DE VALIDATION INTELLIGENTE
+         */
+
+        // Mélange de Fisher-Yates
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // Nettoie une chaîne (minuscules, sans accents, sans ponctuation superflue)
+        function normalizeBase(str) {
+            return str
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '') // Supprime les diacritiques/accents
+                .replace(/\(.*?\)/g, ' ') // Supprime les indications entre parenthèses ex: (GB), (valoir), (n.)
+                .replace(/\+\s*v-ing/gi, ' ') // Supprime "+ V-ing"
+                .replace(/['’]/g, ' ') // Remplace apostrophes par espace
+                .replace(/[^a-z0-9\s/-]/g, ' ') // Retire la ponctuation (! ? . etc.)
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        // Retire les articles et particules grammaticales facultatives en début de mot
+        function stripArticles(str) {
+            const prefixes = [
+                'to ', 'a ', 'an ', 'the ',
+                'un ', 'une ', 'des ', 'le ', 'la ', 'les ', 'l ', 'de l ', 'du ', 'de la ', 'de ', 'd '
+            ];
+            let cleaned = str.trim();
+            let changed = true;
+            while (changed) {
+                changed = false;
+                for (const prefix of prefixes) {
+                    if (cleaned.startsWith(prefix)) {
+                        cleaned = cleaned.slice(prefix.length).trim();
+                        changed = true;
+                    }
+                }
+            }
+            return cleaned;
+        }
+
+        // Extrait toutes les réponses acceptables à partir d'une chaîne cible (séparées par / ou ,)
+        function extractAcceptedVariants(targetStr) {
+            const variants = new Set();
+
+            // 1. La chaîne complète normalisée (avec et sans articles)
+            const fullNorm = normalizeBase(targetStr);
+            if (fullNorm) {
+                variants.add(fullNorm);
+                variants.add(stripArticles(fullNorm));
+            }
+
+            // 2. Découpage par "/" (ex: "retarder / différer" ou "a dark beer / stout")
+            const slashParts = targetStr.split('/');
+            slashParts.forEach(part => {
+                const normPart = normalizeBase(part);
+                if (normPart) {
+                    variants.add(normPart);
+                    variants.add(stripArticles(normPart));
+                }
+
+                // 3. Découpage secondaire par "," (ex: "bête, stupide, idiot")
+                const commaParts = part.split(',');
+                commaParts.forEach(subPart => {
+                    const normSub = normalizeBase(subPart);
+                    if (normSub) {
+                        variants.add(normSub);
+                        variants.add(stripArticles(normSub));
+                    }
+                });
+            });
+
+            // Nettoyage des entrées vides
+            variants.delete('');
+            return variants;
+        }
+
+        // Vérifie si la saisie utilisateur correspond à l'une des variantes attendues
+        function checkAnswer(userInput, expectedStr) {
+            const normUser = normalizeBase(userInput);
+            if (!normUser) return false;
+
+            const normUserNoArticle = stripArticles(normUser);
+            const accepted = extractAcceptedVariants(expectedStr);
+
+            if (accepted.has(normUser) || (normUserNoArticle && accepted.has(normUserNoArticle))) {
+                return true;
+            }
+
+            // Gestion du cas où l'utilisateur tape plusieurs variantes séparées par "/" ou ","
+            const userParts = userInput.split(/[/,]/).map(p => normalizeBase(p)).filter(Boolean);
+            if (userParts.length > 1) {
+                const allValid = userParts.every(p => accepted.has(p) || accepted.has(stripArticles(p)));
+                if (allValid) return true;
+            }
+
+            return false;
+        }
+
+        /**
+         * GESTION DU DECK ET DU TIRAGE ALÉATOIRE
+         */
+
+        function getFilteredPool() {
+            if (state.selectedCategory === 'ERRORS') {
+                return Array.from(state.missedItems.values());
+            }
+            if (state.selectedCategory === 'ALL') {
+                return vocabulary;
+            }
+            return vocabulary.filter(item => item.category === state.selectedCategory);
+        }
+
+        function rebuildDeck() {
+            const pool = getFilteredPool();
+            state.deck = shuffleArray(pool);
+            state.deckTotalSize = state.deck.length;
+            // Réinitialise les statistiques de la nouvelle série
+            state.seriesStats = {
+                correct: 0,
+                total: 0,
+                errors: []
+            };
+            hideResultsScreen();
+        }
+
+        function hideResultsScreen() {
+            dom.resultsCard.classList.add('hidden');
+            dom.quizCard.classList.remove('hidden');
+            dom.quizFooterBar.classList.remove('hidden');
+        }
+
+        function showResultsScreen() {
+            dom.quizCard.classList.add('hidden');
+            dom.quizFooterBar.classList.add('hidden');
+            dom.resultsCard.classList.remove('hidden');
+
+            const correct = state.seriesStats.correct;
+            const total = state.seriesStats.total;
+            const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+            dom.resultsScoreCorrect.textContent = correct;
+            dom.resultsScoreTotal.textContent = total;
+            dom.resultsPercentage.textContent = `${pct}%`;
+
+            // Adaptation des couleurs, émojis et message d'encouragement selon le score
+            let barColorClass = 'bg-rose-500';
+            let textColorClass = 'text-rose-600';
+            let emoji = '💪';
+            let message = "C'est en forgeant qu'on devient forgeron. Révisez vos erreurs pour progresser vite !";
+
+            if (pct === 100) {
+                barColorClass = 'bg-emerald-500';
+                textColorClass = 'text-emerald-600';
+                emoji = '🏆';
+                message = "Score parfait ! Vous maîtrisez toute cette série à la perfection.";
+            } else if (pct >= 80) {
+                barColorClass = 'bg-emerald-500';
+                textColorClass = 'text-emerald-600';
+                emoji = '🎉';
+                message = "Excellent travail ! Quelques petits détails à revoir et c'est parfait.";
+            } else if (pct >= 50) {
+                barColorClass = 'bg-amber-500';
+                textColorClass = 'text-amber-600';
+                emoji = '👍';
+                message = "Bon début ! Continuez comme ça, la régularité paie.";
+            }
+
+            dom.resultsEmoji.textContent = emoji;
+            dom.resultsMessage.textContent = message;
+            dom.resultsPercentage.className = `text-3xl sm:text-4xl font-extrabold ${textColorClass}`;
+            dom.resultsProgressBar.className = `h-full rounded-full transition-all duration-700 ease-out ${barColorClass}`;
+            
+            // Lance l'animation de la barre
+            dom.resultsProgressBar.style.width = '0%';
+            setTimeout(() => {
+                dom.resultsProgressBar.style.width = `${pct}%`;
+            }, 50);
+
+            // Affichage du récapitulatif des erreurs
+            const errors = state.seriesStats.errors;
+            dom.resultsErrorsCount.textContent = errors.length;
+
+            if (errors.length === 0) {
+                dom.resultsErrorsSection.classList.add('hidden');
+                dom.resultsPerfectBanner.classList.remove('hidden');
+                dom.btnResultsReviewErrors.classList.add('hidden');
+                dom.btnResultsReviewErrors.classList.remove('flex');
+            } else {
+                dom.resultsPerfectBanner.classList.add('hidden');
+                dom.resultsErrorsSection.classList.remove('hidden');
+                dom.btnResultsReviewErrors.classList.remove('hidden');
+                dom.btnResultsReviewErrors.classList.add('flex');
+
+                dom.resultsErrorsBody.innerHTML = errors.map(err => `
+                    <tr class="hover:bg-rose-50/40 transition-colors">
+                        <td class="py-2.5 px-3 sm:px-4 font-semibold text-slate-900">
+                            <span class="block">${escapeHtml(err.prompt)}</span>
+                            <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">${err.direction === 'EN_FR' ? 'EN → FR' : 'FR → EN'}</span>
+                        </td>
+                        <td class="py-2.5 px-3 sm:px-4 text-rose-600 font-medium">
+                            ${err.userAnswer ? `<span class="line-through">${escapeHtml(err.userAnswer)}</span>` : '<span class="italic text-slate-400">Passé</span>'}
+                        </td>
+                        <td class="py-2.5 px-3 sm:px-4 text-emerald-700 font-bold">
+                            ${escapeHtml(err.expectedAnswer)}
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function loadNextWord() {
+            // Si la série en cours est terminée (tous les mots ont été posés), on affiche le bilan
+            if (state.deck.length === 0 && state.seriesStats.total > 0) {
+                showResultsScreen();
+                return;
+            }
+
+            // Si on était en mode erreurs et qu'il n'y a plus d'erreurs
+            if (state.selectedCategory === 'ERRORS' && state.missedItems.size === 0) {
+                showToast("🎉 Bravo ! Vous avez corrigé toutes vos erreurs !");
+                state.selectedCategory = 'ALL';
+                dom.selectCategory.value = 'ALL';
+                updateErrorUI();
+                rebuildDeck();
+            }
+
+            // Si le paquet est vide au tout début, on le construit
+            if (state.deck.length === 0) {
+                rebuildDeck();
+            }
+
+            if (state.deck.length === 0) {
+                dom.promptWord.textContent = "Aucun mot disponible";
+                return;
+            }
+
+            // Pioche le mot suivant
+            state.currentItem = state.deck.pop();
+            state.isAnswered = false;
+            state.lastAnswerCorrect = false;
+
+            // Détermine le sens de traduction (Aléatoire 50/50 ou forcé)
+            if (state.directionMode === 'RANDOM') {
+                state.currentDirection = Math.random() < 0.5 ? 'EN_FR' : 'FR_EN';
+            } else {
+                state.currentDirection = state.directionMode;
+            }
+
+            renderCurrentCard();
+        }
+
+        function renderCurrentCard() {
+            const item = state.currentItem;
+            const isEnToFr = state.currentDirection === 'EN_FR';
+
+            // Mise à jour du badge de direction
+            if (isEnToFr) {
+                dom.badgeDirection.innerHTML = '🇬🇧 Anglais → 🇫🇷 Français';
+                dom.badgeDirection.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase bg-indigo-50 text-indigo-700 border border-indigo-100';
+                dom.promptWord.textContent = item.en;
+                dom.answerInput.placeholder = 'Tapez la traduction en français...';
+            } else {
+                dom.badgeDirection.innerHTML = '🇫🇷 Français → 🇬🇧 Anglais';
+                dom.badgeDirection.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase bg-violet-50 text-violet-700 border border-violet-100';
+                dom.promptWord.textContent = item.fr;
+                dom.answerInput.placeholder = 'Tapez la traduction en anglais...';
+            }
+
+            // Catégorie
+            dom.badgeCategory.textContent = item.category;
+
+            // Indice subtil si plusieurs synonymes attendus
+            const expectedStr = isEnToFr ? item.fr : item.en;
+            if (expectedStr.includes('/')) {
+                dom.promptHint.textContent = "💡 Plusieurs traductions/synonymes possibles (une seule suffit)";
+                dom.promptHint.classList.remove('hidden');
+            } else {
+                dom.promptHint.classList.add('hidden');
+            }
+
+            // Réinitialisation du champ de saisie et du feedback
+            dom.answerInput.value = '';
+            dom.answerInput.disabled = false;
+            dom.answerInput.className = 'w-full text-center text-lg sm:text-xl font-semibold bg-slate-50 border-2 border-slate-200 text-slate-900 placeholder-slate-400 rounded-2xl px-4 py-4 focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all';
+            
+            dom.feedbackBox.classList.add('hidden');
+            dom.overrideContainer.classList.add('hidden');
+            
+            dom.btnSkip.disabled = false;
+            dom.btnSkip.classList.remove('opacity-40', 'pointer-events-none');
+            
+            dom.btnSubmitText.textContent = 'Valider';
+            dom.btnSubmit.className = 'flex-1 py-3.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-base shadow-md shadow-indigo-200 transition-all cursor-pointer flex items-center justify-center gap-2';
+
+            // Mise à jour de la barre de progression du paquet
+            const doneInDeck = state.deckTotalSize - state.deck.length;
+            const pct = state.deckTotalSize > 0 ? Math.round((doneInDeck / state.deckTotalSize) * 100) : 0;
+            dom.deckProgressBar.style.width = `${pct}%`;
+            dom.deckCounterText.textContent = `Progression du paquet : ${doneInDeck} / ${state.deckTotalSize}`;
+
+            // Focus automatique sur le champ texte
+            setTimeout(() => dom.answerInput.focus(), 30);
+        }
+
+        /**
+         * VALIDATION D'UNE RÉPONSE OU PASSAGE
+         */
+        function handleValidation(isSkipped = false) {
+            if (state.isAnswered) {
+                loadNextWord();
+                return;
+            }
+
+            const userInput = dom.answerInput.value.trim();
+            if (!isSkipped && !userInput) {
+                // Secoue légèrement l'input si vide
+                dom.answerInput.classList.add('animate-shake');
+                setTimeout(() => dom.answerInput.classList.remove('animate-shake'), 400);
+                dom.answerInput.focus();
+                return;
+            }
+
+            state.isAnswered = true;
+            const isEnToFr = state.currentDirection === 'EN_FR';
+            const expectedAnswer = isEnToFr ? state.currentItem.fr : state.currentItem.en;
+            const isCorrect = !isSkipped && checkAnswer(userInput, expectedAnswer);
+
+            state.lastAnswerCorrect = isCorrect;
+            state.stats.total += 1;
+            state.seriesStats.total += 1;
+
+            const promptWord = isEnToFr ? state.currentItem.en : state.currentItem.fr;
+
+            if (isCorrect) {
+                state.stats.correct += 1;
+                state.seriesStats.correct += 1;
+                state.stats.streak += 1;
+                // Si ce mot était dans les erreurs et qu'on est en mode révision d'erreurs, on le retire
+                if (state.selectedCategory === 'ERRORS') {
+                    state.missedItems.delete(state.currentItem.id);
+                }
+                showFeedback(true, expectedAnswer, userInput, isSkipped);
+            } else {
+                state.stats.streak = 0;
+                state.missedItems.set(state.currentItem.id, state.currentItem);
+                state.seriesStats.errors.push({
+                    itemId: state.currentItem.id,
+                    prompt: promptWord,
+                    userAnswer: isSkipped ? '' : userInput,
+                    expectedAnswer: expectedAnswer,
+                    direction: state.currentDirection
+                });
+                showFeedback(false, expectedAnswer, userInput, isSkipped);
+            }
+
+            updateStatsUI();
+            updateErrorUI();
+        }
+
+        function showFeedback(isCorrect, expectedAnswer, userInput, isSkipped) {
+            dom.answerInput.disabled = true;
+            dom.btnSkip.disabled = true;
+            dom.btnSkip.classList.add('opacity-40', 'pointer-events-none');
+            dom.feedbackBox.classList.remove('hidden');
+
+            if (isCorrect) {
+                dom.answerInput.className = 'w-full text-center text-lg sm:text-xl font-bold bg-emerald-50/70 border-2 border-emerald-500 text-emerald-900 rounded-2xl px-4 py-4 transition-all';
+                dom.feedbackBox.className = 'rounded-2xl p-4 sm:p-5 border border-emerald-200 bg-emerald-50 text-emerald-900 text-left animate-fade-in';
+                dom.feedbackIcon.className = 'w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 font-bold text-base mt-0.5';
+                dom.feedbackIcon.textContent = '✓';
+                dom.feedbackTitle.textContent = 'Excellent ! Bonne réponse';
+                dom.feedbackDetails.innerHTML = `<p class="text-emerald-800">Réponse complète : <strong class="font-bold">${escapeHtml(expectedAnswer)}</strong></p>`;
+                dom.overrideContainer.classList.add('hidden');
+
+                dom.quizCard.classList.add('animate-bounce-short');
+                setTimeout(() => dom.quizCard.classList.remove('animate-bounce-short'), 400);
+            } else {
+                dom.answerInput.className = 'w-full text-center text-lg sm:text-xl font-bold bg-rose-50/70 border-2 border-rose-500 text-rose-900 rounded-2xl px-4 py-4 transition-all';
+                dom.feedbackBox.className = 'rounded-2xl p-4 sm:p-5 border border-rose-200 bg-rose-50 text-rose-900 text-left animate-fade-in';
+                dom.feedbackIcon.className = 'w-8 h-8 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0 font-bold text-base mt-0.5';
+                dom.feedbackIcon.textContent = '✕';
+                dom.feedbackTitle.textContent = isSkipped ? 'Mot passé' : 'Ce n’est pas tout à fait ça';
+                
+                let detailsHtml = `<p class="text-rose-900 text-base">Réponse attendue : <strong class="font-extrabold underline decoration-rose-300 underline-offset-4">${escapeHtml(expectedAnswer)}</strong></p>`;
+                if (!isSkipped && userInput) {
+                    detailsHtml += `<p class="text-xs text-rose-700 mt-1">Votre saisie : <span class="line-through">${escapeHtml(userInput)}</span></p>`;
+                }
+                dom.feedbackDetails.innerHTML = detailsHtml;
+
+                // Affiche le bouton "Compter comme juste" uniquement si l'utilisateur a tapé quelque chose
+                if (!isSkipped && userInput) {
+                    dom.overrideContainer.classList.remove('hidden');
+                } else {
+                    dom.overrideContainer.classList.add('hidden');
+                }
+
+                dom.quizCard.classList.add('animate-shake');
+                setTimeout(() => dom.quizCard.classList.remove('animate-shake'), 400);
+            }
+
+            // Transformation du bouton principal en "Mot suivant"
+            dom.btnSubmitText.textContent = 'Mot suivant';
+            dom.btnSubmit.className = 'flex-1 py-3.5 px-6 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-bold text-base shadow-md transition-all cursor-pointer flex items-center justify-center gap-2';
+        }
+
+        // Permet à l'utilisateur de forcer la validation en cas de faute de frappe
+        function handleOverrideCorrect() {
+            if (!state.isAnswered || state.lastAnswerCorrect) return;
+
+            state.lastAnswerCorrect = true;
+            state.stats.correct += 1;
+            state.seriesStats.correct += 1;
+            state.stats.streak += 1;
+            state.missedItems.delete(state.currentItem.id);
+            // Retire l'erreur du récapitulatif de la série en cours
+            state.seriesStats.errors = state.seriesStats.errors.filter(
+                err => err.itemId !== state.currentItem.id
+            );
+
+            const isEnToFr = state.currentDirection === 'EN_FR';
+            const expectedAnswer = isEnToFr ? state.currentItem.fr : state.currentItem.en;
+
+            showFeedback(true, expectedAnswer, dom.answerInput.value, false);
+            dom.feedbackTitle.textContent = 'Compté comme juste !';
+            updateStatsUI();
+            updateErrorUI();
+        }
+
+        /**
+         * MISE À JOUR DES INTERFACES (STATS, ERREURS, MODALE)
+         */
+        function updateStatsUI() {
+            dom.statCorrect.textContent = state.stats.correct;
+            dom.statTotal.textContent = state.stats.total;
+            dom.statStreak.textContent = state.stats.streak;
+            dom.badgeTotalWords.textContent = vocabulary.length;
+        }
+
+        function updateErrorUI() {
+            const errCount = state.missedItems.size;
+            dom.optionErrors.textContent = `❌ Réviser mes erreurs (${errCount})`;
+            dom.optionErrors.disabled = errCount === 0;
+            dom.quickErrorCount.textContent = errCount;
+            dom.bannerErrorCount.textContent = errCount;
+
+            if (errCount > 0 && state.selectedCategory !== 'ERRORS') {
+                dom.btnReviewErrorsQuick.classList.remove('hidden');
+                dom.btnReviewErrorsQuick.classList.add('inline-flex');
+            } else {
+                dom.btnReviewErrorsQuick.classList.add('hidden');
+                dom.btnReviewErrorsQuick.classList.remove('inline-flex');
+            }
+
+            if (state.selectedCategory === 'ERRORS') {
+                dom.bannerErrorsMode.classList.remove('hidden');
+            } else {
+                dom.bannerErrorsMode.classList.add('hidden');
+            }
+        }
+
+        function renderVocabTable(searchQuery = '') {
+            const q = normalizeBase(searchQuery);
+            const filtered = vocabulary.filter(item => {
+                if (!q) return true;
+                return normalizeBase(item.en).includes(q) || 
+                       normalizeBase(item.fr).includes(q) || 
+                       normalizeBase(item.category).includes(q);
+            });
+
+            dom.modalFilterCount.textContent = `${filtered.length} entrée(s) affichée(s)`;
+
+            if (filtered.length === 0) {
+                dom.vocabTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="py-8 text-center text-slate-400 text-sm">
+                            Aucun mot ne correspond à votre recherche.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            dom.vocabTableBody.innerHTML = filtered.map(item => `
+                <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="py-2.5 pr-3 font-semibold text-slate-900">${escapeHtml(item.en)}</td>
+                    <td class="py-2.5 px-3 text-slate-700">${escapeHtml(item.fr)}</td>
+                    <td class="py-2.5 pl-3 text-right">
+                        <span class="inline-block text-[11px] font-medium bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md">
+                            ${escapeHtml(item.category)}
+                        </span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function showToast(message) {
+            dom.toast.textContent = message;
+            dom.toast.classList.remove('hidden');
+            clearTimeout(dom.toast._timeout);
+            dom.toast._timeout = setTimeout(() => {
+                dom.toast.classList.add('hidden');
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        /**
+         * ÉCOUTEURS D'ÉVÉNEMENTS
+         */
+        function initEventListeners() {
+            // Soumission du formulaire (Valider ou Mot suivant via Entrée / Clic)
+            dom.answerForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                handleValidation(false);
+            });
+
+            // Permet d'appuyer sur Entrée même quand l'input est désactivé après validation
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && state.isAnswered && dom.modalList.classList.contains('hidden')) {
+                    // Évite le double déclenchement si le focus est déjà sur le bouton submit
+                    if (document.activeElement !== dom.btnSubmit) {
+                        e.preventDefault();
+                        loadNextWord();
+                    }
+                }
+            });
+
+            // Bouton "Je ne sais pas / Passer"
+            dom.btnSkip.addEventListener('click', () => {
+                handleValidation(true);
+            });
+
+            // Bouton "Compter comme juste"
+            dom.btnOverrideCorrect.addEventListener('click', handleOverrideCorrect);
+
+            // Boutons de l'écran de fin de série (Bilan)
+            dom.btnResultsRestart.addEventListener('click', () => {
+                rebuildDeck();
+                loadNextWord();
+            });
+
+            dom.btnResultsReviewErrors.addEventListener('click', () => {
+                if (state.missedItems.size === 0) return;
+                state.selectedCategory = 'ERRORS';
+                dom.selectCategory.value = 'ERRORS';
+                updateErrorUI();
+                rebuildDeck();
+                loadNextWord();
+            });
+
+            dom.btnResultsHome.addEventListener('click', () => {
+                hideResultsScreen();
+                dom.selectCategory.focus();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            // Changement de catégorie
+            dom.selectCategory.addEventListener('change', (e) => {
+                state.selectedCategory = e.target.value;
+                updateErrorUI();
+                rebuildDeck();
+                loadNextWord();
+            });
+
+            // Changement de direction (Aléatoire / EN->FR / FR->EN)
+            dom.dirButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    dom.dirButtons.forEach(b => {
+                        b.classList.remove('active', 'bg-white', 'text-indigo-600', 'shadow-xs', 'font-bold');
+                        b.classList.add('text-slate-600', 'font-semibold');
+                    });
+                    btn.classList.add('active', 'bg-white', 'text-indigo-600', 'shadow-xs', 'font-bold');
+                    btn.classList.remove('text-slate-600', 'font-semibold');
+
+                    state.directionMode = btn.dataset.dir;
+                    loadNextWord();
+                });
+            });
+
+            // Accès rapide "Réviser mes erreurs"
+            dom.btnReviewErrorsQuick.addEventListener('click', () => {
+                if (state.missedItems.size === 0) return;
+                state.selectedCategory = 'ERRORS';
+                dom.selectCategory.value = 'ERRORS';
+                updateErrorUI();
+                rebuildDeck();
+                loadNextWord();
+            });
+
+            // Quitter le mode erreurs
+            dom.btnExitErrors.addEventListener('click', () => {
+                state.selectedCategory = 'ALL';
+                dom.selectCategory.value = 'ALL';
+                updateErrorUI();
+                rebuildDeck();
+                loadNextWord();
+            });
+
+            // Réinitialiser le score de session
+            dom.btnResetSession.addEventListener('click', () => {
+                state.stats = { correct: 0, total: 0, streak: 0 };
+                state.missedItems.clear();
+                if (state.selectedCategory === 'ERRORS') {
+                    state.selectedCategory = 'ALL';
+                    dom.selectCategory.value = 'ALL';
+                }
+                updateStatsUI();
+                updateErrorUI();
+                rebuildDeck();
+                loadNextWord();
+                showToast("Compteurs et erreurs réinitialisés.");
+            });
+
+            // Ouverture / Fermeture de la modale de liste
+            dom.btnOpenList.addEventListener('click', () => {
+                renderVocabTable(dom.searchVocab.value);
+                dom.modalList.classList.remove('hidden');
+            });
+
+            dom.btnCloseModal.addEventListener('click', () => {
+                dom.modalList.classList.add('hidden');
+                if (!state.isAnswered) dom.answerInput.focus();
+            });
+
+            dom.modalList.addEventListener('click', (e) => {
+                if (e.target === dom.modalList) {
+                    dom.modalList.classList.add('hidden');
+                    if (!state.isAnswered) dom.answerInput.focus();
+                }
+            });
+
+            // Recherche dans la modale
+            dom.searchVocab.addEventListener('input', (e) => {
+                renderVocabTable(e.target.value);
+            });
+
+            // Ajout d'un nouveau mot personnalisé
+            dom.addWordForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const enVal = dom.newEn.value.trim();
+                const frVal = dom.newFr.value.trim();
+                const catVal = dom.newCat.value;
+
+                if (!enVal || !frVal) return;
+
+                const newEntry = {
+                    id: vocabulary.length + 1,
+                    en: enVal,
+                    fr: frVal,
+                    category: catVal
+                };
+
+                vocabulary.unshift(newEntry);
+                dom.newEn.value = '';
+                dom.newFr.value = '';
+                
+                updateStatsUI();
+                renderVocabTable(dom.searchVocab.value);
+                
+                // Ajoute également le nouveau mot dans le paquet courant s'il correspond au filtre
+                if (state.selectedCategory === 'ALL' || state.selectedCategory === catVal) {
+                    state.deck.push(newEntry);
+                    state.deckTotalSize += 1;
+                }
+
+                showToast(`"${enVal}" ajouté à la liste !`);
+            });
+        }
+
+        /**
+         * INITIALISATION AU CHARGEMENT
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            updateStatsUI();
+            updateErrorUI();
+            rebuildDeck();
+            initEventListeners();
+            loadNextWord();
+        });
+    </script>
+</body>
+</html>
